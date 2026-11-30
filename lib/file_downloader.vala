@@ -60,7 +60,7 @@ public sealed class Soup.FileDownloader : SingleDownloader, Downloader {
             throw new DownloadError.PAUSED ("Download paused");
     }
 
-    private async bool init_download (bool override_if_downloaded = true) throws Error {
+    private async void init_download (bool override_if_downloaded = true) throws Error {
         var msg = new Soup.Message ("GET", url);
         var req_headers = msg.request_headers;
         var resp_headers = msg.response_headers;
@@ -84,7 +84,7 @@ public sealed class Soup.FileDownloader : SingleDownloader, Downloader {
             content_length = (size_t) resp_headers.get_content_length ();
 
         if (!override_if_downloaded && status != DownloadStatus.PAUSED && (ssize_t) content_length - total_downloaded <= 0)
-            return false;
+            throw new DownloadError.OVERRIDE_NOT_ALLOWED ("File already downloaded, but override disallowed");
 
         unowned string? etag = resp_headers.get_one ("etag");
         if (etag != null && !etag.has_prefix ("w/"))
@@ -98,8 +98,6 @@ public sealed class Soup.FileDownloader : SingleDownloader, Downloader {
         }
         else
             throw new DownloadError.HTTP_NOT_SUCCES_CODE ("Server returned status code %u", msg.status_code);
-
-        return true;
     }
 
     private bool determine_filename (Soup.Message message) {

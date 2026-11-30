@@ -2,7 +2,8 @@ namespace Soup {
     public errordomain DownloadError {
         NO_FILENAME,
         HTTP_NOT_SUCCES_CODE,
-        PAUSED
+        PAUSED,
+        OVERRIDE_NOT_ALLOWED
     }
 
     public enum DownloadStatus {

@@ -4,12 +4,12 @@ public sealed class Soup.ListDownloader : MultiDownloader {
     private FileDownloader? current_downloader = null;
     private Gee.HashMap<FileDownloader, size_t?> content_lengths = new Gee.HashMap<FileDownloader, size_t?> ();
 
-    public ListDownloader (File dest_dir, string base_url, string[] paths, Session session = new Session (), Cancellable cancellable = new Cancellable ()) {
+    public ListDownloader (File dest_dir, string base_url, string[] paths, Cancellable? cancellable = null, Session? session = null) {
         Object (
             destination_directory: dest_dir,
             base_url: base_url,
-            session: session,
-            cancellable: cancellable
+            session: session ?? new Session (),
+            cancellable: cancellable ?? new Cancellable ()
         );
 
         foreach (string path in paths)
@@ -42,11 +42,8 @@ public sealed class Soup.ListDownloader : MultiDownloader {
         }
 
         var downloader = new FileDownloader (
-            // File.new_build_filename (destination_directory.get_path (), path).get_parent (),
             destination_directory.resolve_relative_path (clear_path ?? path).get_parent (),
-            base_url + path,
-            null,
-            session
+            base_url + path
         );
 
         downloader.notify["content-length"].connect ((pspec, obj) => {
@@ -73,7 +70,7 @@ public sealed class Soup.ListDownloader : MultiDownloader {
 
         status = DownloadStatus.WORKING;
 
-        while (status != DownloadStatus.PAUSED && (current_downloader = downloaders.peek ()) != null) {
+        while (status == DownloadStatus.WORKING && (current_downloader = downloaders.peek ()) != null) {
             size_t prev_total_downloaded = current_downloader.total_downloaded;
             ulong total_dn_signal = current_downloader.notify["total-downloaded"].connect (() => {
                 total_downloaded += current_downloader.total_downloaded - prev_total_downloaded;

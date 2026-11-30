@@ -11,13 +11,13 @@ public sealed class Soup.FileDownloader : SingleDownloader, Downloader {
     private File? destination_file;
     private string? last_server_etag = null;
 
-    public FileDownloader (File dest_dir, string url, string? dest_filename = null, Session session = new Session (), Cancellable cancellable = new Cancellable ()) {
+    public FileDownloader (File dest_dir, string url, string? dest_filename = null, Cancellable? cancellable = null, Session? session = null) {
         Object (
             destination_directory: dest_dir,
             url: url,
             destination_filename: dest_filename,
-            session: session,
-            cancellable: cancellable
+            session: session ?? new Session (),
+            cancellable: cancellable ?? new Cancellable ()
         );
 
         determine_content_length.begin ();
@@ -41,13 +41,10 @@ public sealed class Soup.FileDownloader : SingleDownloader, Downloader {
         else if (cancellable.is_cancelled ())
             throw new IOError.CANCELLED ("Cancelled");
 
+        status = DownloadStatus.WORKING;
         try {
-            if (file_stream != null && download_stream != null && !file_stream.is_closed () && !file_stream.is_closing () && !download_stream.is_closed ())
-                yield copy_data (cancellable);
-            else if (yield init_download (override_if_downloaded)) {
-                status = DownloadStatus.WORKING;
-                yield copy_data (cancellable);
-            }
+            yield init_download (override_if_downloaded);
+            yield copy_data (cancellable);
         } catch (Error e) {
             status = DownloadStatus.NOT_STARTED;
             throw (owned) e;
@@ -142,9 +139,6 @@ public sealed class Soup.FileDownloader : SingleDownloader, Downloader {
 
             total_downloaded += written;
         }
-
-        if (status == DownloadStatus.PAUSED)
-            return;
     }
 
     private async bool close_streams () {
